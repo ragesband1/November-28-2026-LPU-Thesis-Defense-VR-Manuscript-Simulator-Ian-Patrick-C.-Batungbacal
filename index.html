@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LPU Thesis Defense VR & Manuscript Simulator — Ian Patrick C. Batungbacal</title>
+  <!-- Load Tailwind CSS via CDN for layout, responsive breakpoints, and spacing -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter font family -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Custom CSS for 3D/VR Stage, Animations, Transparent Christmas Popups & Scrollbars */
+    :root {
+      --stage-bg: #070913;
+      --panel-bg: rgba(15, 20, 38, 0.82);
+      --accent-cyan: #22d3ee;
+      --accent-violet: #a855f7;
+      --accent-rose: #f43f5e;
+      --accent-emerald: #10b981;
+      --accent-amber: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--stage-bg);
+      color: #f8fafc;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* 3D Perspective VR Stage Container */
+    .vr-stage-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      perspective: 1100px;
+      overflow: hidden;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(168, 85, 247, 0.16), transparent 45%),
+        radial-gradient(circle at 80% 25%, rgba(34, 211, 238, 0.14), transparent 45%),
+        radial-gradient(circle at 50% 90%, rgba(244, 63, 94, 0.12), transparent 55%),
+        linear-gradient(180deg, #060811 0%, #0b0f20 60%, #070913 100%);
+    }
+
+    .vr-horizon-world {
+      position: absolute;
+      inset: -25%;
+      transform-style: preserve-3d;
+      transition: transform 0.14s ease-out;
+    }
+
+    .vr-floor-grid {
+      position: absolute;
+      left: -50%;
+      right: -50%;
+      bottom: -35%;
+      height: 85%;
+      background-image:
+        linear-gradient(to right, rgba(34, 211, 238, 0.20) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(168, 85, 247, 0.22) 1px, transparent 1px);
+      background-size: 64px 64px;
+      transform: rotateX(74deg) translateZ(-60px);
+      transform-origin: center bottom;
+      animation: gridScroll 12s linear infinite;
+      mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.95) 15%, rgba(0, 0, 0, 0.15) 75%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.95) 15%, rgba(0, 0, 0, 0.15) 75%, transparent 100%);
+    }
+
+    .vr-ceiling-grid {
+      position: absolute;
+      left: -50%;
+      right: -50%;
+      top: -35%;
+      height: 65%;
+      background-image:
+        linear-gradient(to right, rgba(34, 211, 238, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(168, 85, 247, 0.08) 1px, transparent 1px);
+      background-size: 80px 80px;
+      transform: rotateX(-74deg) translateZ(-90px);
+      transform-origin: center top;
+      opacity: 0.55;
+    }
+
+    @keyframes gridScroll {
+      0% {
+        background-position: 0 0, 0 0;
+      }
+      100% {
+        background-position: 0 64px, 0 64px;
+      }
+    }
+
+    /* Floating 3D Geometric Wireframe Nodes in VR Space */
+    .vr-orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(2px);
+      animation: floatOrb 7s ease-in-out infinite;
+    }
+
+    @keyframes floatOrb {
+      0%, 100% {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+      50% {
+        transform: translate3d(0, -18px, 30px) scale(1.06);
+      }
+    }
+
+    /* Transparent Jump-Scare / Surprise Merry Christmas Overlay */
+    #christmasSurpriseLayer {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .xmas-transparent-popup {
+      position: absolute;
+      padding: 1.1rem 1.75rem;
+      border-radius: 1.5rem;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      box-shadow:
+        0 0 35px rgba(244, 63, 94, 0.28),
+        0 0 55px rgba(34, 211, 238, 0.22),
+        inset 0 0 18px rgba(255, 255, 255, 0.14);
+      color: rgba(255, 255, 255, 0.88);
+      text-shadow:
+        0 2px 14px rgba(244, 63, 94, 0.65),
+        0 0 24px rgba(251, 191, 36, 0.55);
+      transform-origin: center center;
+      animation: jumpScareXmasPop 2.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      max-width: min(90vw, 480px);
+    }
+
+    @keyframes jumpScareXmasPop {
+      0% {
+        opacity: 0;
+        transform: scale(0.25) rotate(-10deg);
+      }
+      14% {
+        opacity: 0.88;
+        transform: scale(1.14) rotate(3deg);
+      }
+      22% {
+        opacity: 0.78;
+        transform: scale(0.97) rotate(-1.5deg);
+      }
+      78% {
+        opacity: 0.74;
+        transform: scale(1.02) rotate(1deg);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.22) rotate(4deg);
+      }
+    }
+
+    /* Screen subtle shake when jump-scare triggers */
+    .screen-jolt {
+      animation: stageJolt 0.38s ease-out;
+    }
+
+    @keyframes stageJolt {
+      0% { transform: translate(0, 0) scale(1); }
+      20% { transform: translate(-6px, 4px) scale(1.01); }
+      40% { transform: translate(6px, -4px) scale(1.01); }
+      60% { transform: translate(-4px, -2px) scale(1.005); }
+      80% { transform: translate(3px, 2px) scale(1); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.55);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(34, 211, 238, 0.65);
+    }
+
+    /* Active voice speaker pulse */
+    .speaker-active-male {
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.75), 0 0 28px rgba(34, 211, 238, 0.25);
+    }
+    .speaker-active-female {
+      box-shadow: 0 0 0 2px rgba(244, 114, 182, 0.75), 0 0 28px rgba(244, 114, 182, 0.25);
+    }
+  </style>
+</head>
+<body class="relative antialiased selection:bg-cyan-400/30 selection:text-cyan-200">
+  <!-- 3D / VR Perspective Stage Backdrop -->
+  <div id="vrStageBackdrop" class="vr-stage-backdrop" aria-hidden="true">
+    <div id="vrHorizonWorld" class="vr-horizon-world">
+      <div class="vr-ceiling-grid"></div>
+      <div class="vr-floor-grid"></div>
+      <div class="vr-orb w-64 h-64 bg-purple-500/20 top-12 left-[10%]" style="animation-delay: 0s;"></div>
+      <div class="vr-orb w-72 h-72 bg-cyan-400/15 top-28 right-[12%]" style="animation-delay: -2.3s;"></div>
+      <div class="vr-orb w-56 h-56 bg-rose-500/15 bottom-24 left-[38%]" style="animation-delay: -4.1s;"></div>
+    </div>
+    <!-- Subtle Particle Canvas inside VR Stage -->
+    <canvas id="vrParticleCanvas" class="w-full h-full block opacity-75"></canvas>
+  </div>
+
+  <!-- Transparent Jump-Scare / Surprise Merry Christmas Popups Container -->
+  <div id="christmasSurpriseLayer" aria-live="polite"></div>
+
+  <!-- Non-blocking Toast / Status Banner (replaces alert/confirm) -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-2xl border border-cyan-400/40 bg-slate-900/90 px-4 py-3 text-xs sm:text-sm text-slate-100 shadow-2xl backdrop-blur-md transition-all">
+    <div class="flex items-start gap-2.5">
+      <span id="toastIcon" class="mt-0.5 text-cyan-400">✦</span>
+      <p id="toastMessage" class="leading-relaxed"></p>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="appShell" class="relative z-10 mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6">
+    <!-- Top Header & Thesis Metadata -->
+    <header class="mb-5 rounded-3xl border border-white/10 bg-slate-900/75 p-4 sm:p-6 backdrop-blur-xl shadow-2xl">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide uppercase">
+            <span class="rounded-full bg-cyan-500/15 border border-cyan-400/30 px-3 py-1 text-cyan-300">
+              VR & Interactive Defense Simulator
+            </span>
+            <span class="rounded-full bg-purple-500/15 border border-purple-400/30 px-3 py-1 text-purple-300">
+              LPU Manila • BA Multimedia Arts
+            </span>
+            <span class="rounded-full bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 text-emerald-300">
+              December 2026 Manuscript
+            </span>
+          </div>
+          <h1 class="text-lg sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white leading-snug">
+            Factors That Influence Students Using Artificial Intelligence for Illustration and Design
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-300">
+            Researcher: <span class="font-semibold text-cyan-200">Ian Patrick C. Batungbacal</span> (2021-1-02203) •
+            Adviser: <span class="font-semibold text-purple-200">Mr. Pablo Milan</span> •
+            Thesis Prof.: <span class="font-semibold text-slate-200">Asst. Prof. Janice Roman-Tamesis</span> •
+            Dept. of Broadcasting, Communication, Journalism, and Multimedia Arts (CAS)
+          </p>
+        </div>
+
+        <!-- Quick VR Look & Audio Toggles -->
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button id="toggleVrLookBtn" type="button" class="rounded-2xl border border-cyan-400/40 bg-cyan-500/15 hover:bg-cyan-500/25 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-cyan-200 transition cursor-pointer">
+            🕶️ VR Look: Drag / Gyro ON
+          </button>
+          <button id="toggleSoundtrackBtn" type="button" class="rounded-2xl border border-purple-400/40 bg-purple-500/15 hover:bg-purple-500/25 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-purple-200 transition cursor-pointer">
+            🎵 Synth Soundtrack: OFF
+          </button>
+          <button id="triggerXmasScareBtn" type="button" class="rounded-2xl border border-rose-400/50 bg-gradient-to-r from-rose-500/25 via-amber-500/20 to-emerald-500/25 hover:from-rose-500/35 hover:to-emerald-500/35 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-amber-200 shadow-lg transition cursor-pointer">
+            🎄 Surprise Merry Christmas!
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Primary Two-Column Collaborative Workspace: Left = Defense & AI Voice Simulator, Right = Manuscript Reader -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+      <!-- LEFT COLUMN (5 cols): AI Defense Panel (Male Voice), Respondent Answer (Female Voice), Auto Loop & Voice Controls -->
+      <section class="xl:col-span-5 space-y-5">
+        <!-- Defense Q&A Simulator Card -->
+        <div class="rounded-3xl border border-white/10 bg-slate-900/80 p-4 sm:p-5 backdrop-blur-xl shadow-2xl space-y-4">
+          <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                <span>🎓</span> Live Thesis Defense Loop
+              </h2>
+              <p class="text-xs text-slate-400">
+                Male AI Examiner asks questions • Female AI Respondent gives familiar manuscript answers
+              </p>
+            </div>
+            <span id="qaCounterBadge" class="rounded-xl bg-slate-800 border border-white/10 px-3 py-1 text-xs font-mono text-cyan-300">
+              Q 1 / 12
+            </span>
+          </div>
+
+          <!-- Auto Loop Master Control Bar -->
+          <div class="rounded-2xl border border-emerald-400/25 bg-emerald-950/25 p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span id="loopStatusDot" class="h-2.5 w-2.5 rounded-full bg-slate-500"></span>
+                <span id="loopStatusText" class="text-xs sm:text-sm font-bold text-emerald-200">
+                  Auto Loop: Ready
+                </span>
+              </div>
+              <span id="activePhasePill" class="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-slate-200">
+                Idle
+              </span>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button id="startAutoLoopBtn" type="button" class="flex-1 min-w-[140px] rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-950 shadow-lg transition cursor-pointer">
+                ▶ Start Continuous Loop
+              </button>
+              <button id="stopAutoLoopBtn" type="button" class="rounded-2xl border border-rose-400/40 bg-rose-500/15 hover:bg-rose-500/25 px-4 py-2.5 text-xs sm:text-sm font-bold text-rose-200 transition cursor-pointer">
+                ⏹ Stop / Pause
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-300 pt-1">
+              <label class="flex items-center justify-between rounded-xl bg-slate-900/70 px-3 py-2 border border-white/5 cursor-pointer">
+                <span>🎄 Xmas Jump-Scare in Loop</span>
+                <input id="loopIncludeXmas" type="checkbox" checked class="h-4 w-4 accent-emerald-400 rounded cursor-pointer" />
+              </label>
+              <label class="flex items-center justify-between rounded-xl bg-slate-900/70 px-3 py-2 border border-white/5 cursor-pointer">
+                <span>📖 Auto-Sync Chapter</span>
+                <input id="loopAutoSyncChapter" type="checkbox" checked class="h-4 w-4 accent-cyan-400 rounded cursor-pointer" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Examiner Bubble (Male AI Voice) -->
+          <div id="examinerCard" class="rounded-2xl border border-cyan-400/25 bg-slate-950/70 p-4 transition-all duration-200">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2">
+                <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-sm">
+                  🎙️
+                </span>
+                <div>
+                  <div class="text-xs font-bold uppercase tracking-wider text-cyan-300">
+                    Defense Panel Examiner (Male AI Voice)
+                  </div>
+                  <div id="examinerChapterTag" class="text-[11px] text-slate-400">
+                    Chapter I • Introduction & SOP
+                  </div>
+                </div>
+              </div>
+              <button id="speakMaleOnlyBtn" type="button" class="rounded-xl border border-cyan-400/30 bg-cyan-500/10 hover:bg-cyan-500/20 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 transition cursor-pointer">
+                🔊 Male Voice
+              </button>
+            </div>
+            <p id="examinerQuestionText" class="text-sm sm:text-base font-medium text-white leading-relaxed">
+              Loading defense question...
+            </p>
+          </div>
+
+          <!-- Respondent Bubble (Female AI Voice) -->
+          <div id="respondentCard" class="rounded-2xl border border-pink-400/25 bg-slate-950/70 p-4 transition-all duration-200">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2">
+                <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-pink-500/20 border border-pink-400/40 text-sm">
+                  👩‍🎓
+                </span>
+                <div>
+                  <div class="text-xs font-bold uppercase tracking-wider text-pink-300">
+                    Familiar Defense Answer (Female AI Voice)
+                  </div>
+                  <div class="text-[11px] text-slate-400">
+                    Clear & easy-to-remember response from manuscript
+                  </div>
+                </div>
+              </div>
+              <button id="speakFemaleOnlyBtn" type="button" class="rounded-xl border border-pink-400/30 bg-pink-500/10 hover:bg-pink-500/20 px-2.5 py-1 text-[11px] font-semibold text-pink-200 transition cursor-pointer">
+                🔊 Female Voice
+              </button>
+            </div>
+            <p id="respondentAnswerText" class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+              Loading familiar defense answer...
+            </p>
+            <div id="familiarCueBox" class="mt-3 rounded-xl bg-pink-500/10 border border-pink-400/20 px-3 py-2 text-xs text-pink-200">
+              <span class="font-bold">💡 Quick Memory Hook:</span> <span id="familiarCueText"></span>
+            </div>
+          </div>
+
+          <!-- Manual Navigation & Playback Buttons -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+            <button id="prevQaBtn" type="button" class="rounded-2xl border border-white/15 bg-slate-800/80 hover:bg-slate-700/80 px-3 py-2.5 text-xs font-semibold text-slate-100 transition cursor-pointer">
+              ⬅ Prev Q
+            </button>
+            <button id="playCurrentQaBtn" type="button" class="rounded-2xl border border-cyan-400/40 bg-cyan-500/20 hover:bg-cyan-500/30 px-3 py-2.5 text-xs font-bold text-cyan-200 transition cursor-pointer">
+              ▶ Speak Q & A
+            </button>
+            <button id="nextQaBtn" type="button" class="rounded-2xl border border-white/15 bg-slate-800/80 hover:bg-slate-700/80 px-3 py-2.5 text-xs font-semibold text-slate-100 transition cursor-pointer">
+              Next Q ➡
+            </button>
+            <button id="xmasCycleNowBtn" type="button" class="rounded-2xl border border-amber-400/40 bg-amber-500/15 hover:bg-amber-500/25 px-3 py-2.5 text-xs font-bold text-amber-200 transition cursor-pointer">
+              🎄 Xmas + Loop
+            </button>
+          </div>
+        </div>
+
+        <!-- Voice & Audio Engine Settings Card -->
+        <div class="rounded-3xl border border-white/10 bg-slate-900/75 p-4 sm:p-5 backdrop-blur-xl shadow-xl space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+              <span>🎛️</span> AI Voice & Sound Effects Mixer
+            </h3>
+            <button id="testVoicesBtn" type="button" class="rounded-xl border border-indigo-400/40 bg-indigo-500/15 hover:bg-indigo-500/25 px-3 py-1.5 text-xs font-semibold text-indigo-200 transition cursor-pointer">
+              Test Male & Female Voices
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label for="maleVoiceSelect" class="block text-slate-300 font-medium mb-1">
+                Male Examiner Voice
+              </label>
+              <select id="maleVoiceSelect" class="w-full rounded-xl border border-white/15 bg-slate-950/90 px-3 py-2 text-slate-100 focus:border-cyan-400 focus:outline-none">
+                <option value="">Auto Deep / Male Pitch</option>
+              </select>
+            </div>
+            <div>
+              <label for="femaleVoiceSelect" class="block text-slate-300 font-medium mb-1">
+                Female Respondent Voice
+              </label>
+              <select id="femaleVoiceSelect" class="w-full rounded-xl border border-white/15 bg-slate-950/90 px-3 py-2 text-slate-100 focus:border-pink-400 focus:outline-none">
+                <option value="">Auto Bright / Female Pitch</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
+            <div class="rounded-xl bg-slate-950/60 border border-white/5 p-3">
+              <div class="flex justify-between text-slate-300 mb-1">
+                <span>Speech Rate</span>
+                <span id="speechRateValue" class="font-mono text-cyan-300">1.00x</span>
+              </div>
+              <input id="speechRateSlider" type="range" min="0.75" max="1.35" step="0.05" value="1.00" class="w-full accent-cyan-400 cursor-pointer" />
+            </div>
+            <div class="rounded-xl bg-slate-950/60 border border-white/5 p-3">
+              <div class="flex justify-between text-slate-300 mb-1">
+                <span>SFX & Synth Volume</span>
+                <span id="sfxVolumeValue" class="font-mono text-purple-300">35%</span>
+              </div>
+              <input id="sfxVolumeSlider" type="range" min="0" max="1" step="0.05" value="0.35" class="w-full accent-purple-400 cursor-pointer" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN (7 cols): Interactive Thesis Manuscript Reader & Key Findings -->
+      <section class="xl:col-span-7 space-y-5">
+        <div class="rounded-3xl border border-white/10 bg-slate-900/80 p-4 sm:p-6 backdrop-blur-xl shadow-2xl space-y-5">
+          <!-- Chapter Selector Tabs -->
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                <span>📄</span> Thesis Manuscript Reader
+              </h2>
+              <div class="flex items-center gap-2">
+                <button id="readManuscriptAloudBtn" type="button" class="rounded-xl border border-cyan-400/40 bg-cyan-500/15 hover:bg-cyan-500/25 px-3 py-1.5 text-xs font-semibold text-cyan-200 transition cursor-pointer">
+                  🗣️ Read Section Aloud
+                </button>
+                <button id="copySectionBtn" type="button" class="rounded-xl border border-white/15 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-200 transition cursor-pointer">
+                  📋 Copy Summary
+                </button>
+              </div>
+            </div>
+
+            <div id="chapterTabsContainer" class="flex flex-wrap gap-2" role="tablist" aria-label="Manuscript Sections">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+
+          <!-- Active Chapter Content Display -->
+          <article id="manuscriptContentPanel" class="rounded-2xl border border-white/10 bg-slate-950/75 p-4 sm:p-6 space-y-4 max-h-[640px] overflow-y-auto">
+            <!-- Populated dynamically via JS -->
+          </article>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * THESIS DEFENSE VR & MANUSCRIPT SIMULATOR
+     * Author: Ian Patrick C. Batungbacal | BA Multimedia Arts | LPU Manila
+     * Adviser: Mr. Pablo Milan
+     * ============================================================================
+     */
+
+    // --------------------------------------------------------------------------
+    // 1. MANUSCRIPT SECTIONS DATA (Extracted from PDF)
+    // --------------------------------------------------------------------------
+    const MANUSCRIPT_SECTIONS = [
+      {
+        id: "abstract",
+        tabLabel: "Title & Abstract",
+        chapterTag: "Title Page & Abstract (pp. 1–6)",
+        title: "Factors That Influence Students Using Artificial Intelligence for Illustration and Design",
+        subtitle: "A Thesis submitted to Lyceum of the Philippines University – Manila (CAS / BCJMMA) • December 2026",
+        paragraphs: [
+          "Surveyed 26 Multimedia Arts (MMA) students at Lyceum of the Philippines University – Manila (14 female and 12 male respondents) to examine factors influencing AI use in illustration and design using 9 thematic groups across 29 analytical items.",
+          "Respondents ranked four AI tools—ChatGPT, Google Gemini, Canva, and Adobe Firefly. In the abstract summary, 37% preferred ChatGPT, 28% preferred Google Gemini, and 22% preferred Canva (Chapter IV charts also show ChatGPT 36%, Google Gemini 31%, Canva 20%, and Adobe Firefly 2%).",
+          "Originality and creative ownership remain strong: 77% of respondents reported taking only 0–25% of their illustration and design ideas from AI, while 58% stated that 75–90% of their work is original (not made using AI).",
+          "Seven thematic groups showed significant relationships with intention to use AI: (a) Usefulness & Productivity (6 variables), (b) Creativity & Idea Generation (6 variables), (c) Learning, Skills & Confidence (5 variables), (d) Design Assistance & Quality (2 variables), (e) Social Influence (2 variables), (f) Accessibility & Facilitating Conditions (2 variables), and (g) Traditional / Freehand Design Preference (1 variable). Concerns & Risks (4 variables) and Ethical & Transparent Use (1 variable) showed no significant relationship."
+        ],
+        metrics: [
+          { label: "MMA Sample", value: "26 Students (14F / 12M)" },
+          { label: "Top AI Tool", value: "ChatGPT (37% / 36%)" },
+          { label: "AI Ideas Taken", value: "77% say 0–25%" },
+          { label: "Work Originality", value: "58% say 75–90%" }
+        ]
+      },
+      {
+        id: "chapter1",
+        tabLabel: "Chapter I: Intro & SOP",
+        chapterTag: "Chapter I • Introduction (pp. 7–19)",
+        title: "AI Categories, Tool Comparison & Statement of the Problem",
+        subtitle: "Background, Objectives, 5 SOP Questions, Scope & Definition of Terms",
+        paragraphs: [
+          "Eight AI categories support illustration and design: (1) Text-to-image AI (concept art, illustrations, posters, mood boards), (2) Image-to-image AI (restyling sketches, variations, refining concepts), (3) Generative fill / editing AI (background changes, object removal, extending artwork), (4) Vector-generation AI (logos, icons, symbols), (5) Layout & graphic-design AI (posters, presentations, social-media graphics), (6) 3D generative AI (product visualization, game assets, architecture concepts), (7) Typography AI (fonts, lettering, typographic compositions), and (8) Design-assistant AI (resizing, background removal, color selection, asset variations).",
+          "Tool comparison covers ChatGPT (Generative AI / Text-to-Image; GPT = Generative, Pre-trained, Transformer; combines text brainstorming and image generation with free tier limits), Google Gemini (Generative / Multimodal AI; text and image capabilities), Canva (AI Design Tool with layouts, templates, and monthly free/premium AI allowances), and Adobe Firefly (creative-focused text-to-image & editing with daily limited free generations).",
+          "Statement of the Problem (5 Questions): (1) How do students use AI tools for illustration and design projects? (2) What benefits do students get? (3) What challenges do students experience (overdependence, originality, uncertainty)? (4) How does AI affect creativity and design process? (5) How do students balance AI with their own creativity and skills?",
+          "Scope & Key Terms: Conducted at LPU College of Arts and Sciences with MMA students; includes Performance Expectancy (PE), Effort Expectancy (EE), Social Influence (SI), Price Value (PV), Technology Acceptance Model (TAM), UTAUT-2, and PLS-SEM."
+        ],
+        metrics: [
+          { label: "AI Design Types", value: "8 Categories" },
+          { label: "SOP Questions", value: "5 Research Qs" },
+          { label: "GPT Acronym", value: "Generative Pre-trained Transformer" },
+          { label: "Core Frameworks", value: "TAM & UTAUT-2" }
+        ]
+      },
+      {
+        id: "chapter2",
+        tabLabel: "Chapter II: RRL & TAM",
+        chapterTag: "Chapter II • Review of Related Literature (pp. 20–37)",
+        title: "Literature Synthesis, Technology Acceptance Model & Conceptual Framework",
+        subtitle: "Global, Asian, and Philippine studies + TAM (Davis, 1989) & 9-Factor Research Model",
+        paragraphs: [
+          "Theoretical Framework (TAM, Davis, 1989): Explains technology acceptance primarily via Perceived Usefulness (how much AI helps accomplish design tasks) and Perceived Ease of Use (how easy AI is to learn and use), leading to Intention to Use AI and Actual Use for Illustration and Design.",
+          "Philippine & Asian Context: Himang et al. (2026) analyzed ChatGPT adoption among Filipino higher-education students using UTAUT-2 and PLS-SEM; Mariñas et al. (2025) examined Filipino university students via a revised TAM and neural-network analysis highlighting trust, intention, accuracy, and attitude; Tinsay (2025) noted high ChatGPT adoption in the Philippines (42.4% monthly internet users in Digital 2026 / GWI report); ASEAN Foundation (2026) reported 83% of Filipino students used generative AI for educational purposes while schools and educators still face readiness and guideline gaps.",
+          "Design & Creative Studies: Enggrayni et al. (2026) studied VCD students and AI image generation; Kim et al. (2025) examined ChatGPT for visualization design advice; Zhuo et al. (2025/2026) and Chen et al. (2025) explored art and design learning satisfaction, motivation, and self-efficacy.",
+          "Conceptual Framework (Figure 1): 9 input dimensions (UP, CI, LS, CR, DQ, SI, AF, TF, ET) linked via Hypotheses H1–H9 to Continued Use / Behavioral Intention."
+        ],
+        metrics: [
+          { label: "Base Model", value: "TAM (Davis, 1989)" },
+          { label: "PH Student AI Use", value: "83% (ASEAN 2026)" },
+          { label: "Hypotheses", value: "H1 to H9" },
+          { label: "Outcome Variable", value: "Behavioral Intention" }
+        ]
+      },
+      {
+        id: "chapter3",
+        tabLabel: "Chapter III: Methodology",
+        chapterTag: "Chapter III • Methodology & Instrument (pp. 38–46)",
+        title: "Research Design, Hypotheses & 30-Item Thematic Instrument",
+        subtitle: "Survey Structure, H1–H9 Hypotheses, and 10 Thematic Item Groups",
+        paragraphs: [
+          "Research Design: Survey questionnaires distributed to 3rd and 4th year MMA students (target/plan notes at least 30 respondents, 15 male and 15 female; actual survey analyzed 26 MMA respondents), divided into Part 1 (AI tool usage) and Part 2 (perceptions in using AI for illustration and design).",
+          "Hypotheses H1–H9 test significant relationships between each factor—Usefulness & Productivity (H1), Creativity & Idea Generation (H2), Learning, Skills & Confidence (H3), Concerns & Risks (H4), Design Assistance & Quality (H5), Social Influence (H6), Accessibility & Facilitating Conditions (H7), Traditional/Freehand Design Preference (H8), and Ethical/Transparent Use (H9)—and the intention to use AI for illustration and design.",
+          "30-Item Instrument Distribution: (1) Perceived Usefulness & Productivity (UP: items 1, 2, 4, 7, 11, 18 — 6 items), (2) Creativity & Idea Generation (CI: items 3, 5, 10, 16, 19, 21 — 6 items), (3) Learning, Skills & Confidence (LS: items 6, 12, 13, 17, 24 — 5 items), (4) Concerns & Risks (CR: items 25, 26, 27, 28 — 4 items), (5) Design Assistance & Quality (DQ: items 8, 9 — 2 items), (6) Social Influence (SI: items 14, 15 — 2 items), (7) Accessibility & Facilitating Conditions (AF: items 20, 23 — 2 items), (8) Traditional/Freehand Design Preference (TF: item 22 — 1 item), (9) Ethical/Transparent Use (ET: item 29 — 1 item), and (10) Continued Use / Behavioral Intention (item 30 — 1 item)."
+        ],
+        metrics: [
+          { label: "Survey Items", value: "30 Items Total" },
+          { label: "Thematic Groups", value: "10 Groups (9 IVs + BI)" },
+          { label: "Target Sample", value: "3rd–4th Yr MMA" },
+          { label: "Key Analysis", value: "Relationships & Reg." }
+        ]
+      },
+      {
+        id: "chapter4",
+        tabLabel: "Chapter IV: Findings",
+        chapterTag: "Chapter IV • Analysis & Discussion (pp. 47–53)",
+        title: "Survey Demographics, Usage Patterns & Significant Thematic Factors",
+        subtitle: "Gadgets, Proficiency, AI Tools, Frequency, Duration, Originality & Hypothesis Results",
+        paragraphs: [
+          "Demographics & Gadgets (n = 26 MMA students: 14 female, 12 male): 65% identified as beginners (31% intermediate). Gadgets used: 56% Smartphone, 31% Desktop/Laptop computer, and 13% Tablet.",
+          "AI Tools & Reasons: ChatGPT led (36% in chart / 37% in abstract), followed by Google Gemini (31% / 28%) and Canva (20% / 22%), with Adobe Firefly at 2%. Main reasons for using AI: 34% evaluate and select best designs, 31% accomplish more tasks in less time, and 27% because they are beginners.",
+          "Frequency, Duration & Originality: 46% use AI once a week, 16% daily, 15% twice a week, and 15% thrice a week. Session duration: 61% spend 1 hour and 23% spend 2 hours. 77% take only 0–25% of ideas from AI, and 58% report 75–90% originality (19% report 51–75%).",
+          "Thematic Relationship Results (Figure 1): Significant relationships were found in Usefulness & Productivity (6/6), Creativity & Idea Generation (6/6), Learning, Skills & Confidence (5/5), Design Assistance & Quality (2/2), Social Influence (2/2), Accessibility & Facilitating Conditions (2/2), and Traditional/Freehand Design Preference (1/1). Non-significant were Concerns & Risks (4/4 not significant) and Ethical/Transparent Use (1/1 not significant)."
+        ],
+        metrics: [
+          { label: "Smartphone Use", value: "56% (Laptop 31%)" },
+          { label: "Beginner Level", value: "65% of Respondents" },
+          { label: "Weekly / 1-Hr Use", value: "46% Once/Wk • 61% 1Hr" },
+          { label: "Significant Groups", value: "7 of 9 Themes" }
+        ]
+      },
+      {
+        id: "chapters5_6",
+        tabLabel: "Ch. V–VI: Plan & Conclusion",
+        chapterTag: "Chapters V–VI • Project Plan, Conclusion & Recommendations (pp. 54–63)",
+        title: "Project Roadmap, Evaluation, Conclusions & Recommendations",
+        subtitle: "September–December 2026 Timeline, Sustainability & Institutional Recommendations",
+        paragraphs: [
+          "Project Plan (Sept–Dec 2026): Covers review/approval of Chapters 1–3 and research instrument, conduct of survey, statistical analysis/write-up, and submission of draft, defense, and revision of thesis across Phases 1–4 (Planning & Setup, Development, Execution, Assessment).",
+          "Evaluation & Sustainability: Evaluates project outcomes using empirical survey evidence, documentation of outputs, and long-term usability/sustainability beyond capstone submission.",
+          "Conclusion & Recommendations: Multimedia Arts students at LPU are critical and selective users of AI—using it mostly for ideation support and efficiency while preserving high personal originality (75–90% for 58% of respondents). LPU should conduct broader cross-college studies to evaluate dominant AI tools and strengthen students' critical thinking and ethical AI practices for future illustration and design work."
+        ],
+        metrics: [
+          { label: "Timeline", value: "Sept – Dec 2026" },
+          { label: "Phases", value: "4 Implementation Phases" },
+          { label: "Student Stance", value: "Critical & Selective" },
+          { label: "LPU Action", value: "Cross-College Study" }
+        ]
+      }
+    ];
+
+    // --------------------------------------------------------------------------
+    // 2. FAMILIAR DEFENSE Q&A BANK (Male Examiner -> Female Familiar Answer)
+    // --------------------------------------------------------------------------
+    const DEFENSE_QA_BANK = [
+      {
+        chapterId: "abstract",
+        chapterLabel: "Title & Abstract",
+        question: "Good day Ian. Can you give a quick summary of your thesis title, respondents, and main takeaway?",
+        answer: "My thesis is 'Factors That Influence Students Using Artificial Intelligence for Illustration and Design' under Adviser Mr. Pablo Milan. We surveyed 26 MMA students—14 female and 12 male—and found that students use AI mainly as a helpful boost while keeping most of their work original, with 58% saying 75 to 90 percent of their work is original.",
+        cue: "26 MMA respondents (14F, 12M) • AI supports work while 58% keep 75–90% originality."
+      },
+      {
+        chapterId: "abstract",
+        chapterLabel: "Title & Abstract",
+        question: "Which AI tools did your respondents prefer most, and how much of their ideas came from AI?",
+        answer: "ChatGPT ranked first at 37 percent in the abstract and 36 percent in the chapter chart, followed by Google Gemini and Canva. Most students—77 percent—only take 0 to 25 percent of their design ideas from AI.",
+        cue: "ChatGPT #1 (~36–37%), Gemini #2, Canva #3 • 77% take only 0–25% of ideas from AI."
+      },
+      {
+        chapterId: "chapter1",
+        chapterLabel: "Chapter I • Intro & SOP",
+        question: "What are the main types of AI used in illustration and design according to Chapter 1?",
+        answer: "Chapter 1 groups them into eight types: text-to-image, image-to-image, generative fill or editing, vector-generation, layout and graphic-design AI, 3D generative AI, typography AI, and design-assistant AI.",
+        cue: "8 types: text-to-image, image-to-image, gen-fill, vector, layout, 3D, typography, design-assistant."
+      },
+      {
+        chapterId: "chapter1",
+        chapterLabel: "Chapter I • Statement of the Problem",
+        question: "What are the five Statement of the Problem questions guiding your study?",
+        answer: "First, how students use AI tools; second, what benefits they get; third, what challenges they experience like overdependence or originality issues; fourth, how AI affects creativity and the design process; and fifth, how students balance AI with their own creativity and skills.",
+        cue: "5 SOPs: Usage, Benefits, Challenges, Creativity/Process impact, and Balancing own skills."
+      },
+      {
+        chapterId: "chapter2",
+        chapterLabel: "Chapter II • TAM & RRL",
+        question: "What theoretical framework anchors your study, and how does it apply here?",
+        answer: "It is anchored on Fred Davis's 1989 Technology Acceptance Model, or TAM. It looks at perceived usefulness and perceived ease of use as key drivers of students' intention to use AI and their actual use in illustration and design.",
+        cue: "TAM (Davis, 1989): Perceived Usefulness + Perceived Ease of Use -> Intention -> Actual Use."
+      },
+      {
+        chapterId: "chapter2",
+        chapterLabel: "Chapter II • Philippine Context",
+        question: "Why did you include Philippine and ASEAN literature like Himang, Mariñas, and the ASEAN Foundation?",
+        answer: "They show our local context. Studies like Himang et al. and Mariñas et al. examine Filipino students' adoption and trust in AI, while the ASEAN Foundation report notes high student AI usage alongside gaps in school readiness and guidelines.",
+        cue: "Local context: Filipino adoption & trust + ASEAN report showing high student use vs. school readiness."
+      },
+      {
+        chapterId: "chapter3",
+        chapterLabel: "Chapter III • Methodology",
+        question: "How is your survey instrument structured across items and thematic groups?",
+        answer: "The instrument has 30 items organized into 10 thematic groups: usefulness and productivity, creativity and idea generation, learning skills and confidence, concerns and risks, design assistance and quality, social influence, accessibility and facilitating conditions, traditional freehand preference, ethical transparent use, and continued behavioral intention.",
+        cue: "30 items across 10 groups (9 factor groups + continued use / behavioral intention)."
+      },
+      {
+        chapterId: "chapter4",
+        chapterLabel: "Chapter IV • Demographics & Usage",
+        question: "What gadgets, proficiency level, and usage habits stood out in Chapter 4?",
+        answer: "Sixty-five percent of respondents considered themselves beginners. Fifty-six percent used smartphones and 31 percent used laptops or desktops. Most—46 percent—used AI once a week, and 61 percent spent around one hour per session.",
+        cue: "65% beginners • 56% smartphone, 31% laptop • 46% once/week • 61% 1 hour."
+      },
+      {
+        chapterId: "chapter4",
+        chapterLabel: "Chapter IV • Key Reasons",
+        question: "Why do MMA students mostly turn to AI during illustration and design tasks?",
+        answer: "Thirty-four percent use AI to evaluate and select the best designs, 31 percent use it to finish more tasks in less time, and 27 percent use it because they are beginners.",
+        cue: "Top reasons: 34% evaluate/select best designs, 31% finish faster, 27% beginners."
+      },
+      {
+        chapterId: "chapter4",
+        chapterLabel: "Chapter IV • Thematic Results",
+        question: "Which thematic groups showed significant relationships with intention to use AI, and which did not?",
+        answer: "Seven groups showed significant relationships: usefulness and productivity, creativity and idea generation, learning skills and confidence, design assistance and quality, social influence, accessibility and facilitating conditions, and traditional freehand preference. Concerns and risks and ethical transparent use were not significant.",
+        cue: "7 significant groups vs. 2 non-significant (Concerns & Risks; Ethical/Transparent Use)."
+      },
+      {
+        chapterId: "chapters5_6",
+        chapterLabel: "Chapter V–VI • Conclusion & Recs",
+        question: "What is your main conclusion and recommendation for Lyceum of the Philippines University?",
+        answer: "MMA students are critical and selective with AI—they keep their own creative control and originality. I recommend that LPU conduct a wider cross-college study on dominant AI tools and help students strengthen critical thinking and responsible AI use.",
+        cue: "Students stay critical & original -> LPU should run cross-college AI study & build critical thinking."
+      },
+      {
+        chapterId: "chapters5_6",
+        chapterLabel: "Chapter V–VI • Project Plan",
+        question: "How was your project timeline and sustainability planned?",
+        answer: "From September to December 2026, the project moved through instrument approval, survey distribution, data analysis, and thesis defense/revision across four phases, with ongoing documentation and usability beyond submission.",
+        cue: "Sept–Dec 2026 roadmap • 4 phases • Sustainable documentation & future reference."
+      }
+    ];
+
+    // --------------------------------------------------------------------------
+    // 3. STATE & DOM REFERENCES
+    // --------------------------------------------------------------------------
+    const state = {
+      activeChapterId: "abstract",
+      qaIndex: 0,
+      isAutoLoopRunning: false,
+      loopAbortToken: 0,
+      vrLookEnabled: true,
+      vrPitch: 0,
+      vrYaw: 0,
+      isDraggingVr: false,
+      dragStartX: 0,
+      dragStartY: 0,
+      synthRunning: false,
+      sfxVolume: 0.35,
+      speechRate: 1.0,
+      selectedMaleVoiceURI: "",
+      selectedFemaleVoiceURI: ""
+    };
+
+    const dom = {
+      vrHorizonWorld: document.getElementById("vrHorizonWorld"),
+      vrParticleCanvas: document.getElementById("vrParticleCanvas"),
+      christmasSurpriseLayer: document.getElementById("christmasSurpriseLayer"),
+      appShell: document.getElementById("appShell"),
+      toastBanner: document.getElementById("toastBanner"),
+      toastMessage: document.getElementById("toastMessage"),
+      toggleVrLookBtn: document.getElementById("toggleVrLookBtn"),
+      toggleSoundtrackBtn: document.getElementById("toggleSoundtrackBtn"),
+      triggerXmasScareBtn: document.getElementById("triggerXmasScareBtn"),
+      qaCounterBadge: document.getElementById("qaCounterBadge"),
+      loopStatusDot: document.getElementById("loopStatusDot"),
+      loopStatusText: document.getElementById("loopStatusText"),
+      activePhasePill: document.getElementById("activePhasePill"),
+      startAutoLoopBtn: document.getElementById("startAutoLoopBtn"),
+      stopAutoLoopBtn: document.getElementById("stopAutoLoopBtn"),
+      loopIncludeXmas: document.getElementById("loopIncludeXmas"),
+      loopAutoSyncChapter: document.getElementById("loopAutoSyncChapter"),
+      examinerCard: document.getElementById("examinerCard"),
+      respondentCard: document.getElementById("respondentCard"),
+      examinerChapterTag: document.getElementById("examinerChapterTag"),
+      examinerQuestionText: document.getElementById("examinerQuestionText"),
+      respondentAnswerText: document.getElementById("respondentAnswerText"),
+      familiarCueText: document.getElementById("familiarCueText"),
+      speakMaleOnlyBtn: document.getElementById("speakMaleOnlyBtn"),
+      speakFemaleOnlyBtn: document.getElementById("speakFemaleOnlyBtn"),
+      prevQaBtn: document.getElementById("prevQaBtn"),
+      playCurrentQaBtn: document.getElementById("playCurrentQaBtn"),
+      nextQaBtn: document.getElementById("nextQaBtn"),
+      xmasCycleNowBtn: document.getElementById("xmasCycleNowBtn"),
+      testVoicesBtn: document.getElementById("testVoicesBtn"),
+      maleVoiceSelect: document.getElementById("maleVoiceSelect"),
+      femaleVoiceSelect: document.getElementById("femaleVoiceSelect"),
+      speechRateSlider: document.getElementById("speechRateSlider"),
+      speechRateValue: document.getElementById("speechRateValue"),
+      sfxVolumeSlider: document.getElementById("sfxVolumeSlider"),
+      sfxVolumeValue: document.getElementById("sfxVolumeValue"),
+      chapterTabsContainer: document.getElementById("chapterTabsContainer"),
+      manuscriptContentPanel: document.getElementById("manuscriptContentPanel"),
+      readManuscriptAloudBtn: document.getElementById("readManuscriptAloudBtn"),
+      copySectionBtn: document.getElementById("copySectionBtn")
+    };
+
+    // Non-blocking notification helper (never uses alert/confirm)
+    let toastTimer = null;
+    function showToast(msg) {
+      dom.toastMessage.textContent = msg;
+      dom.toastBanner.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        dom.toastBanner.classList.add("hidden");
+      }, 3400);
+    }
+
+    // --------------------------------------------------------------------------
+    // 4. WEB AUDIO API SOUNDTRACK & SOUND EFFECTS ENGINE
+    // --------------------------------------------------------------------------
+    const audioEngine = {
+      ctx: null,
+      masterGain: null,
+      synthInterval: null,
+      chordStep: 0,
+
+      ensureContext() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = state.sfxVolume;
+            this.masterGain.connect(this.ctx.destination);
+          }
+          if (this.ctx.state === "suspended") {
+            this.ctx.resume();
+          }
+        } catch (err) {
+          console.warn("Web Audio unavailable:", err);
+        }
+      },
+
+      setVolume(vol) {
+        state.sfxVolume = vol;
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(vol, this.ctx.currentTime, 0.04);
+        }
+      },
+
+      // Gentle ambient chord soundtrack for defense & VR stage
+      toggleSoundtrack() {
+        this.ensureContext();
+        if (state.synthRunning) {
+          state.synthRunning = false;
+          if (this.synthInterval) {
+            clearInterval(this.synthInterval);
+            this.synthInterval = null;
+          }
+          dom.toggleSoundtrackBtn.textContent = "🎵 Synth Soundtrack: OFF";
+          showToast("Ambient synth soundtrack paused.");
+        } else {
+          state.synthRunning = true;
+          dom.toggleSoundtrackBtn.textContent = "🎵 Synth Soundtrack: ON";
+          showToast("Ambient synth soundtrack playing.");
+          this.playAmbientChord();
+          this.synthInterval = setInterval(() => {
+            if (state.synthRunning) {
+              this.playAmbientChord();
+            }
+          }, 3200);
+        }
+      },
+
+      playAmbientChord() {
+        if (!this.ctx || !this.masterGain) return;
+        const chords = [
+          [130.81, 196.00, 246.94, 329.63], // Cmaj7
+          [110.00, 164.81, 220.00, 261.63], // Am7
+          [87.31, 130.81, 196.00, 220.00],  // Fmaj7
+          [98.00, 146.83, 196.00, 246.94]   // G6
+        ];
+        const notes = chords[this.chordStep % chords.length];
+        this.chordStep++;
+        const now = this.ctx.currentTime;
+
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = idx % 2 === 0 ? "sine" : "triangle";
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.055, now + 0.6);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.0);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 3.05);
+        });
+      },
+
+      // Crisp UI / examiner cue chime
+      playCueChime(highTone = true) {
+        try {
+          this.ensureContext();
+          if (!this.ctx || !this.masterGain) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sine";
+          const baseFreq = highTone ? 587.33 : 440;
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.25, now + 0.14);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.18, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        } catch (_) {}
+      },
+
+      // Jump-scare / surprise Christmas stinger + festive bell arpeggio
+      playXmasJumpScareSFX() {
+        try {
+          this.ensureContext();
+          if (!this.ctx || !this.masterGain) return;
+          const now = this.ctx.currentTime;
+
+          // Surprise stinger sweep
+          const subOsc = this.ctx.createOscillator();
+          const subGain = this.ctx.createGain();
+          subOsc.type = "sawtooth";
+          subOsc.frequency.setValueAtTime(140, now);
+          subOsc.frequency.exponentialRampToValueAtTime(520, now + 0.16);
+          subOsc.frequency.exponentialRampToValueAtTime(190, now + 0.45);
+
+          subGain.gain.setValueAtTime(0.001, now);
+          subGain.gain.linearRampToValueAtTime(0.24, now + 0.03);
+          subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
+
+          subOsc.connect(subGain);
+          subGain.connect(this.masterGain);
+          subOsc.start(now);
+          subOsc.stop(now + 0.5);
+
+          // Festive bright bells ("Jingle / Merry Christmas" sparkle)
+          const bellNotes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+          bellNotes.forEach((freq, i) => {
+            const t = now + 0.08 + i * 0.085;
+            const bell = this.ctx.createOscillator();
+            const bGain = this.ctx.createGain();
+            bell.type = "triangle";
+            bell.frequency.setValueAtTime(freq, t);
+
+            bGain.gain.setValueAtTime(0.0001, t);
+            bGain.gain.linearRampToValueAtTime(0.16, t + 0.015);
+            bGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+
+            bell.connect(bGain);
+            bGain.connect(this.masterGain);
+            bell.start(t);
+            bell.stop(t + 0.58);
+          });
+        } catch (_) {}
+      }
+    };
+
+    // --------------------------------------------------------------------------
+    // 5. WEB SPEECH API VOICE ENGINE (Male Examiner & Female Respondent)
+    // --------------------------------------------------------------------------
+    const voiceEngine = {
+      voices: [],
+      supported: "speechSynthesis" in window,
+
+      init() {
+        if (!this.supported) {
+          showToast("Browser speechSynthesis not detected; text & visual simulator active.");
+          return;
+        }
+        const loadVoices = () => {
+          this.voices = window.speechSynthesis.getVoices() || [];
+          this.populateVoiceDropdowns();
+        };
+        loadVoices();
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+      },
+
+      populateVoiceDropdowns() {
+        if (!this.voices.length) return;
+        const prevMale = dom.maleVoiceSelect.value;
+        const prevFemale = dom.femaleVoiceSelect.value;
+
+        dom.maleVoiceSelect.innerHTML = '<option value="">Auto Deep / Male Voice</option>';
+        dom.femaleVoiceSelect.innerHTML = '<option value="">Auto Bright / Female Voice</option>';
+
+        this.voices.forEach((v) => {
+          const label = `${v.name} (${v.lang})`;
+          const optM = document.createElement("option");
+          optM.value = v.voiceURI;
+          optM.textContent = label;
+          dom.maleVoiceSelect.appendChild(optM);
+
+          const optF = document.createElement("option");
+          optF.value = v.voiceURI;
+          optF.textContent = label;
+          dom.femaleVoiceSelect.appendChild(optF);
+        });
+
+        // Smart default selection for male/female hints if available
+        const maleHint = this.voices.find((v) =>
+          /male|david|mark|daniel|arthur|guy|james|george|ryan|paul|en-us.*male|en-gb.*male/i.test(v.name)
+        );
+        const femaleHint = this.voices.find((v) =>
+          /female|zira|samantha|victoria|hazel|aria|jenny|ava|claire|susan|karen|moira/i.test(v.name)
+        );
+
+        dom.maleVoiceSelect.value = prevMale || (maleHint ? maleHint.voiceURI : "");
+        dom.femaleVoiceSelect.value = prevFemale || (femaleHint ? femaleHint.voiceURI : "");
+        state.selectedMaleVoiceURI = dom.maleVoiceSelect.value;
+        state.selectedFemaleVoiceURI = dom.femaleVoiceSelect.value;
+      },
+
+      pickVoice(role) {
+        if (!this.voices.length) return null;
+        const chosenURI = role === "male" ? state.selectedMaleVoiceURI : state.selectedFemaleVoiceURI;
+        if (chosenURI) {
+          const found = this.voices.find((v) => v.voiceURI === chosenURI);
+          if (found) return found;
+        }
+        // Fallback heuristic
+        if (role === "male") {
+          return (
+            this.voices.find((v) => /male|david|mark|daniel|guy|james/i.test(v.name)) ||
+            this.voices.find((v) => /en/i.test(v.lang)) ||
+            this.voices[0]
+          );
+        } else {
+          return (
+            this.voices.find((v) => /female|zira|samantha|victoria|aria|jenny|karen/i.test(v.name)) ||
+            this.voices.find((v) => /en/i.test(v.lang)) ||
+            this.voices[0]
+          );
+        }
+      },
+
+      stopSpeaking() {
+        if (!this.supported) return;
+        try {
+          window.speechSynthesis.cancel();
+        } catch (_) {}
+        dom.examinerCard.classList.remove("speaker-active-male");
+        dom.respondentCard.classList.remove("speaker-active-female");
+      },
+
+      speak(text, role = "male", abortToken = null) {
+        return new Promise((resolve) => {
+          if (!text || !text.trim()) {
+            resolve();
+            return;
+          }
+          if (abortToken !== null && abortToken !== state.loopAbortToken) {
+            resolve();
+            return;
+          }
+          if (!this.supported) {
+            // Fallback timed read if browser blocks speechSynthesis
+            const fallbackMs = Math.min(6500, Math.max(1800, text.length * 42));
+            setTimeout(resolve, fallbackMs);
+            return;
+          }
+
+          try {
+            window.speechSynthesis.cancel();
+          } catch (_) {}
+
+          const utter = new SpeechSynthesisUtterance(text);
+          const selectedVoice = this.pickVoice(role);
+          if (selectedVoice) {
+            utter.voice = selectedVoice;
+          }
+
+          // Male Examiner = lower pitch & slightly measured authority;
+          // Female Respondent = higher pitch & clear friendly cadence
+          if (role === "male") {
+            utter.pitch = 0.72;
+            utter.rate = Math.max(0.7, Math.min(1.5, state.speechRate * 0.96));
+            dom.examinerCard.classList.add("speaker-active-male");
+            dom.respondentCard.classList.remove("speaker-active-female");
+          } else if (role === "female") {
+            utter.pitch = 1.26;
+            utter.rate = Math.max(0.7, Math.min(1.5, state.speechRate * 1.03));
+            dom.respondentCard.classList.add("speaker-active-female");
+            dom.examinerCard.classList.remove("speaker-active-male");
+          } else {
+            // Festive / announcement voice
+            utter.pitch = 1.15;
+            utter.rate = Math.max(0.75, Math.min(1.45, state.speechRate * 1.05));
+          }
+
+          utter.volume = 1.0;
+
+          let finished = false;
+          const done = () => {
+            if (finished) return;
+            finished = true;
+            clearTimeout(safetyTimer);
+            dom.examinerCard.classList.remove("speaker-active-male");
+            dom.respondentCard.classList.remove("speaker-active-female");
+            resolve();
+          };
+
+          utter.onend = done;
+          utter.onerror = done;
+
+          // Safety timeout in case a browser speech engine hangs on an utterance
+          const estimatedMs = Math.max(2500, text.length * 75 + 2200);
+          const safetyTimer = setTimeout(done, estimatedMs);
+
+          try {
+            window.speechSynthesis.speak(utter);
+          } catch (_) {
+            done();
+          }
+        });
+      }
+    };
+
+    // --------------------------------------------------------------------------
+    // 6. SURPRISE / JUMP-SCARE MERRY CHRISTMAS TRANSPARENT POPUPS
+    // --------------------------------------------------------------------------
+    const xmasSurprise = {
+      greetings: [
+        "🎄 MERRY CHRISTMAS! ✨",
+        "🎅 SURPRISE MERRY CHRISTMAS! 🎄🎁",
+        "❄️ MERRY CHRISTMAS & HAPPY DEFENSE! ⭐",
+        "🎄 HO! HO! HO! MERRY CHRISTMAS! ❄️✨",
+        "🎁 MERRY CHRISTMAS FROM LPU VR STAGE! 🎄"
+      ],
+
+      async trigger(speakGreeting = true, abortToken = null) {
+        if (abortToken !== null && abortToken !== state.loopAbortToken) return;
+
+        audioEngine.playXmasJumpScareSFX();
+
+        // Subtle stage jolt
+        dom.appShell.classList.remove("screen-jolt");
+        void dom.appShell.offsetWidth;
+        dom.appShell.classList.add("screen-jolt");
+
+        // Spawn 2–3 semi-transparent floating Merry Christmas popups across viewport
+        const count = 2 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < count; i++) {
+          const popup = document.createElement("div");
+          popup.className = "xmas-transparent-popup text-center select-none";
+          const phrase = this.greetings[(Math.floor(Math.random() * this.greetings.length) + i) % this.greetings.length];
+
+          const topPct = 14 + Math.floor(Math.random() * 58);
+          const leftPct = 10 + Math.floor(Math.random() * 52);
+          popup.style.top = `${topPct}%`;
+          popup.style.left = `${leftPct}%`;
+
+          popup.innerHTML = `
+            <div class="text-xl sm:text-3xl font-black tracking-wide">${phrase}</div>
+            <div class="mt-1 text-xs sm:text-sm font-semibold text-amber-100/90">
+              Transparent Holiday Surprise • Keep Reading & Defending!
+            </div>
+          `;
+
+          dom.christmasSurpriseLayer.appendChild(popup);
+          setTimeout(() => {
+            popup.remove();
+          }, 2900);
+        }
+
+        if (speakGreeting) {
+          await voiceEngine.speak("Surprise! Merry Christmas!", "female", abortToken);
+        } else {
+          await sleep(1400, abortToken);
+        }
+      }
+    };
+
+    function sleep(ms, abortToken = null) {
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          if (abortToken !== null && abortToken !== state.loopAbortToken) {
+            resolve();
+            return;
+          }
+          resolve();
+        }, ms);
+      });
+    }
+
+    // --------------------------------------------------------------------------
+    // 7. MANUSCRIPT UI RENDERING & CHAPTER READER
+    // --------------------------------------------------------------------------
+    function renderChapterTabs() {
+      dom.chapterTabsContainer.innerHTML = "";
+      MANUSCRIPT_SECTIONS.forEach((sec) => {
+        const isActive = sec.id === state.activeChapterId;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("aria-selected", isActive ? "true" : "false");
+        btn.className = isActive
+          ? "rounded-2xl bg-gradient-to-r from-cyan-400 to-purple-500 px-3.5 py-2 text-xs font-bold text-slate-950 shadow-lg transition cursor-pointer"
+          : "rounded-2xl border border-white/10 bg-slate-800/75 hover:bg-slate-700/80 px-3.5 py-2 text-xs font-semibold text-slate-300 transition cursor-pointer";
+        btn.textContent = sec.tabLabel;
+        btn.addEventListener("click", () => {
+          selectChapter(sec.id, true);
+        });
+        dom.chapterTabsContainer.appendChild(btn);
+      });
+    }
+
+    function selectChapter(chapterId, notify = false) {
+      const sec = MANUSCRIPT_SECTIONS.find((s) => s.id === chapterId) || MANUSCRIPT_SECTIONS[0];
+      state.activeChapterId = sec.id;
+      renderChapterTabs();
+
+      const metricsHtml = sec.metrics
+        .map(
+          (m) => `
+          <div class="rounded-2xl border border-white/10 bg-slate-900/85 p-3">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">${m.label}</div>
+            <div class="mt-0.5 text-xs sm:text-sm font-bold text-cyan-200">${m.value}</div>
+          </div>`
+        )
+        .join("");
+
+      const paragraphsHtml = sec.paragraphs
+        .map(
+          (p) => `
+          <p class="text-xs sm:text-sm leading-relaxed text-slate-200">
+            ${p}
+          </p>`
+        )
+        .join("");
+
+      dom.manuscriptContentPanel.innerHTML = `
+        <div class="space-y-1 border-b border-white/10 pb-3.5">
+          <div class="text-xs font-semibold text-purple-300">${sec.chapterTag}</div>
+          <h3 class="text-base sm:text-xl font-extrabold text-white leading-snug">${sec.title}</h3>
+          <p class="text-xs text-slate-400">${sec.subtitle}</p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          ${metricsHtml}
+        </div>
+
+        <div class="space-y-3 pt-1">
+          ${paragraphsHtml}
+        </div>
+      `;
+
+      if (notify) {
+        audioEngine.playCueChime(true);
+      }
+    }
+
+    // --------------------------------------------------------------------------
+    // 8. DEFENSE Q&A RENDERING & CONTINUOUS AUTO LOOP ENGINE
+    // --------------------------------------------------------------------------
+    function renderCurrentQA() {
+      const total = DEFENSE_QA_BANK.length;
+      state.qaIndex = ((state.qaIndex % total) + total) % total;
+      const item = DEFENSE_QA_BANK[state.qaIndex];
+
+      dom.qaCounterBadge.textContent = `Q ${state.qaIndex + 1} / ${total}`;
+      dom.examinerChapterTag.textContent = item.chapterLabel;
+      dom.examinerQuestionText.textContent = item.question;
+      dom.respondentAnswerText.textContent = item.answer;
+      dom.familiarCueText.textContent = item.cue;
+
+      if (dom.loopAutoSyncChapter.checked && item.chapterId) {
+        selectChapter(item.chapterId, false);
+      }
+    }
+
+    function setLoopBadge(running, phaseLabel) {
+      if (running) {
+        dom.loopStatusDot.className = "h-2.5 w-2.5 rounded-full bg-emerald-400 animate-ping";
+        dom.loopStatusText.textContent = "Auto Loop: ACTIVE (Continuous)";
+      } else {
+        dom.loopStatusDot.className = "h-2.5 w-2.5 rounded-full bg-slate-500";
+        dom.loopStatusText.textContent = "Auto Loop: Paused / Stopped";
+      }
+      dom.activePhasePill.textContent = phaseLabel;
+    }
+
+    async function speakSingleQA(index, abortToken = null) {
+      state.qaIndex = ((index % DEFENSE_QA_BANK.length) + DEFENSE_QA_BANK.length) % DEFENSE_QA_BANK.length;
+      renderCurrentQA();
+      const item = DEFENSE_QA_BANK[state.qaIndex];
+
+      if (abortToken !== null && abortToken !== state.loopAbortToken) return;
+      setLoopBadge(state.isAutoLoopRunning, `Examiner (Male) • Q${state.qaIndex + 1}`);
+      audioEngine.playCueChime(true);
+      await voiceEngine.speak(item.question, "male", abortToken);
+
+      if (abortToken !== null && abortToken !== state.loopAbortToken) return;
+      await sleep(450, abortToken);
+
+      if (abortToken !== null && abortToken !== state.loopAbortToken) return;
+      setLoopBadge(state.isAutoLoopRunning, `Respondent (Female) • A${state.qaIndex + 1}`);
+      audioEngine.playCueChime(false);
+      await voiceEngine.speak(item.answer, "female", abortToken);
+    }
+
+    async function startContinuousDefenseLoop(startWithXmas = false) {
+      stopContinuousDefenseLoop(true);
+      state.isAutoLoopRunning = true;
+      const myToken = ++state.loopAbortToken;
+      setLoopBadge(true, "Starting Continuous Loop...");
+      showToast("Continuous Defense & Christmas Loop started!");
+
+      if (startWithXmas) {
+        setLoopBadge(true, "🎄 Surprise Merry Christmas!");
+        await xmasSurprise.trigger(true, myToken);
+      }
+
+      while (state.isAutoLoopRunning && myToken === state.loopAbortToken) {
+        for (let i = 0; i < DEFENSE_QA_BANK.length; i++) {
+          if (!state.isAutoLoopRunning || myToken !== state.loopAbortToken) break;
+          state.qaIndex = i;
+          await speakSingleQA(i, myToken);
+          if (!state.isAutoLoopRunning || myToken !== state.loopAbortToken) break;
+          await sleep(750, myToken);
+
+          // Surprise transparent Merry Christmas jump-scare every 3rd Q&A when enabled
+          if (dom.loopIncludeXmas.checked && (i + 1) % 3 === 0) {
+            setLoopBadge(true, "🎄 Surprise Merry Christmas!");
+            await xmasSurprise.trigger(true, myToken);
+            await sleep(500, myToken);
+          }
+        }
+
+        // End of full Q&A cycle -> trigger Merry Christmas greeting and repeat continuously!
+        if (state.isAutoLoopRunning && myToken === state.loopAbortToken) {
+          setLoopBadge(true, "🎄 Cycle Complete • Merry Christmas Loop!");
+          await xmasSurprise.trigger(true, myToken);
+          await sleep(600, myToken);
+        }
+      }
+
+      if (myToken === state.loopAbortToken) {
+        setLoopBadge(false, "Stopped");
+      }
+    }
+
+    function stopContinuousDefenseLoop(silent = false) {
+      state.isAutoLoopRunning = false;
+      state.loopAbortToken++;
+      voiceEngine.stopSpeaking();
+      setLoopBadge(false, "Paused");
+      if (!silent) {
+        showToast("Defense loop paused.");
+      }
+    }
+
+    // --------------------------------------------------------------------------
+    // 9. 3D / VR STAGE LOOK (Mouse Drag + Device Orientation Gyro + Canvas)
+    // --------------------------------------------------------------------------
+    function applyVrStageTransform() {
+      const clampedYaw = Math.max(-24, Math.min(24, state.vrYaw));
+      const clampedPitch = Math.max(-16, Math.min(16, state.vrPitch));
+      dom.vrHorizonWorld.style.transform = `rotateY(${clampedYaw}deg) rotateX(${clampedPitch}deg) translate3d(${-clampedYaw * 1.4}px, ${clampedPitch * 1.2}px, 0)`;
+    }
+
+    function initVrLookControls() {
+      dom.toggleVrLookBtn.addEventListener("click", () => {
+        state.vrLookEnabled = !state.vrLookEnabled;
+        if (!state.vrLookEnabled) {
+          state.vrYaw = 0;
+          state.vrPitch = 0;
+          applyVrStageTransform();
+          dom.toggleVrLookBtn.textContent = "🕶️ VR Look: OFF";
+        } else {
+          dom.toggleVrLookBtn.textContent = "🕶️ VR Look: Drag / Gyro ON";
+          // Request iOS / mobile device orientation permission if needed
+          if (
+            typeof DeviceOrientationEvent !== "undefined" &&
+            typeof DeviceOrientationEvent.requestPermission === "function"
+          ) {
+            DeviceOrientationEvent.requestPermission()
+              .then((perm) => {
+                if (perm === "granted") {
+                  showToast("Gyroscope VR look enabled!");
+                }
+              })
+              .catch(() => {});
+          }
+        }
+      });
+
+      // Mouse drag & touch drag look on stage
+      document.addEventListener("pointerdown", (e) => {
+        if (!state.vrLookEnabled) return;
+        // Only start VR drag when clicking background or empty spaces, not inputs/buttons
+        if (e.target.closest("button, select, input, article")) return;
+        state.isDraggingVr = true;
+        state.dragStartX = e.clientX;
+        state.dragStartY = e.clientY;
+      });
+
+      document.addEventListener("pointermove", (e) => {
+        if (!state.vrLookEnabled || !state.isDraggingVr) return;
+        const dx = e.clientX - state.dragStartX;
+        const dy = e.clientY - state.dragStartY;
+        state.dragStartX = e.clientX;
+        state.dragStartY = e.clientY;
+        state.vrYaw += dx * 0.08;
+        state.vrPitch -= dy * 0.06;
+        applyVrStageTransform();
+      });
+
+      document.addEventListener("pointerup", () => {
+        state.isDraggingVr = false;
+      });
+
+      // Mobile Gyroscope tilt support
+      window.addEventListener("deviceorientation", (e) => {
+        if (!state.vrLookEnabled || state.isDraggingVr) return;
+        if (typeof e.gamma === "number" && typeof e.beta === "number") {
+          state.vrYaw = (e.gamma || 0) * 0.45;
+          state.vrPitch = ((e.beta || 45) - 45) * 0.3;
+          applyVrStageTransform();
+        }
+      });
+    }
+
+    // Responsive 2D/3D-feeling starfield/node canvas inside VR backdrop
+    function initVrParticleCanvas() {
+      const canvas = dom.vrParticleCanvas;
+      const ctx = canvas.getContext("2d");
+      let particles = [];
+
+      const resize = () => {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const count = Math.min(75, Math.max(28, Math.floor(window.innerWidth / 24)));
+        particles = Array.from({ length: count }, () => ({
+          x: Math.random() * window.innerWidth,
+          y: Math.random() * window.innerHeight,
+          r: 1 + Math.random() * 2.2,
+          vy: -0.25 - Math.random() * 0.55,
+          alpha: 0.2 + Math.random() * 0.55,
+          hue: Math.random() > 0.5 ? "34, 211, 238" : "192, 132, 252"
+        }));
+      };
+
+      resize();
+      window.addEventListener("resize", resize);
+
+      function renderFrame() {
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        for (const p of particles) {
+          p.y += p.vy;
+          if (p.y < -10) {
+            p.y = window.innerHeight + 10;
+            p.x = Math.random() * window.innerWidth;
+          }
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${p.hue}, ${p.alpha})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(renderFrame);
+      }
+
+      requestAnimationFrame(renderFrame);
+    }
+
+    // --------------------------------------------------------------------------
+    // 10. EVENT BINDINGS & INITIALIZATION
+    // --------------------------------------------------------------------------
+    function bindEvents() {
+      dom.toggleSoundtrackBtn.addEventListener("click", () => {
+        audioEngine.toggleSoundtrack();
+      });
+
+      dom.triggerXmasScareBtn.addEventListener("click", () => {
+        xmasSurprise.trigger(true, null);
+      });
+
+      dom.xmasCycleNowBtn.addEventListener("click", () => {
+        startContinuousDefenseLoop(true);
+      });
+
+      dom.startAutoLoopBtn.addEventListener("click", () => {
+        startContinuousDefenseLoop(false);
+      });
+
+      dom.stopAutoLoopBtn.addEventListener("click", () => {
+        stopContinuousDefenseLoop(false);
+      });
+
+      dom.playCurrentQaBtn.addEventListener("click", () => {
+        stopContinuousDefenseLoop(true);
+        speakSingleQA(state.qaIndex, null);
+      });
+
+      dom.prevQaBtn.addEventListener("click", () => {
+        stopContinuousDefenseLoop(true);
+        state.qaIndex = (state.qaIndex - 1 + DEFENSE_QA_BANK.length) % DEFENSE_QA_BANK.length;
+        renderCurrentQA();
+        speakSingleQA(state.qaIndex, null);
+      });
+
+      dom.nextQaBtn.addEventListener("click", () => {
+        stopContinuousDefenseLoop(true);
+        state.qaIndex = (state.qaIndex + 1) % DEFENSE_QA_BANK.length;
+        renderCurrentQA();
+        speakSingleQA(state.qaIndex, null);
+      });
+
+      dom.speakMaleOnlyBtn.addEventListener("click", () => {
+        stopContinuousDefenseLoop(true);
+        const item = DEFENSE_QA_BANK[state.qaIndex];
+        audioEngine.playCueChime(true);
+        voiceEngine.speak(item.question, "male", null);
+      });
+
+      dom.speakFemaleOnlyBtn.addEventListener("click", () => {
+        stopContinuousDefenseLoop(true);
+        const item = DEFENSE_QA_BANK[state.qaIndex];
+        audioEngine.playCueChime(false);
+        voiceEngine.speak(item.answer, "female", null);
+      });
+
+      dom.testVoicesBtn.addEventListener("click", async () => {
+        stopContinuousDefenseLoop(true);
+        showToast("Testing Male Examiner & Female Respondent voices...");
+        await voiceEngine.speak("Testing male defense examiner voice for thesis questions.", "male", null);
+        await sleep(300);
+        await voiceEngine.speak("Testing female presenter voice for familiar defense answers.", "female", null);
+      });
+
+      dom.maleVoiceSelect.addEventListener("change", (e) => {
+        state.selectedMaleVoiceURI = e.target.value;
+      });
+
+      dom.femaleVoiceSelect.addEventListener("change", (e) => {
+        state.selectedFemaleVoiceURI = e.target.value;
+      });
+
+      dom.speechRateSlider.addEventListener("input", (e) => {
+        state.speechRate = parseFloat(e.target.value) || 1.0;
+        dom.speechRateValue.textContent = `${state.speechRate.toFixed(2)}x`;
+      });
+
+      dom.sfxVolumeSlider.addEventListener("input", (e) => {
+        const vol = parseFloat(e.target.value) || 0;
+        audioEngine.setVolume(vol);
+        dom.sfxVolumeValue.textContent = `${Math.round(vol * 100)}%`;
+      });
+
+      dom.readManuscriptAloudBtn.addEventListener("click", () => {
+        stopContinuousDefenseLoop(true);
+        const sec = MANUSCRIPT_SECTIONS.find((s) => s.id === state.activeChapterId) || MANUSCRIPT_SECTIONS[0];
+        const combinedText = `${sec.title}. ${sec.paragraphs.join(" ")}`;
+        audioEngine.playCueChime(true);
+        voiceEngine.speak(combinedText, "female", null);
+        showToast(`Reading ${sec.tabLabel} aloud...`);
+      });
+
+      dom.copySectionBtn.addEventListener("click", () => {
+        const sec = MANUSCRIPT_SECTIONS.find((s) => s.id === state.activeChapterId) || MANUSCRIPT_SECTIONS[0];
+        const textToCopy = `${sec.title}\n${sec.subtitle}\n\n${sec.paragraphs.join("\n\n")}`;
+        try {
+          const tempArea = document.createElement("textarea");
+          tempArea.value = textToCopy;
+          document.body.appendChild(tempArea);
+          tempArea.select();
+          document.execCommand("copy");
+          document.body.removeChild(tempArea);
+          showToast(`Copied "${sec.tabLabel}" summary to clipboard!`);
+        } catch (_) {
+          showToast("Unable to copy automatically in this view.");
+        }
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      voiceEngine.init();
+      renderChapterTabs();
+      selectChapter("abstract", false);
+      renderCurrentQA();
+      initVrLookControls();
+      initVrParticleCanvas();
+      bindEvents();
+    });
+  </script>
+</body>
+</html>
